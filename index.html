@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estoque - Lar Batista do Idoso</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="logo-area">
+            <div class="logo-icon">
+                <i class="fa-solid fa-boxes-stacked"></i>
+            </div>
+            <div class="logo-text">
+                <h1>Lar Batista</h1>
+                <span>Gestão de Estoque</span>
+            </div>
+        </div>
+
+        <ul class="nav-links">
+            <li>
+                <button class="active" onclick="filterCategory('Todos')">
+                    <div class="nav-icon"><i class="fa-solid fa-chart-pie"></i></div>
+                    Visão Geral
+                </button>
+            </li>
+            <li class="cat-enfermagem">
+                <button onclick="filterCategory('Enfermagem')">
+                    <div class="nav-icon"><i class="fa-solid fa-user-nurse"></i></div>
+                    Enfermagem
+                </button>
+            </li>
+            <li class="cat-cozinha">
+                <button onclick="filterCategory('Cozinha')">
+                    <div class="nav-icon"><i class="fa-solid fa-utensils"></i></div>
+                    Cozinha
+                </button>
+            </li>
+            <li class="cat-escritorio">
+                <button onclick="filterCategory('Escritorio')">
+                    <div class="nav-icon"><i class="fa-solid fa-paperclip"></i></div>
+                    Escritório
+                </button>
+            </li>
+            <li class="cat-manutencao">
+                <button onclick="filterCategory('Manutencao')">
+                    <div class="nav-icon"><i class="fa-solid fa-wrench"></i></div>
+                    Manutenção
+                </button>
+            </li>
+            <hr style="border-color: var(--surface-border); margin: 1rem 0;">
+            <li class="cat-relatorio">
+                <button onclick="showReport()">
+                    <div class="nav-icon" style="background: rgba(59, 130, 246, 0.1); color: var(--info);"><i class="fa-solid fa-calendar-week"></i></div>
+                    Relatório Semanal
+                </button>
+            </li>
+        </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <header class="header">
+            <div class="header-title">
+                <h2 id="page-title">Estoque Geral</h2>
+                <p>Controle em tempo real das entradas e retiradas</p>
+            </div>
+            <div class="header-actions" style="display: flex; gap: 1rem; align-items: center; max-width: 100%; flex-wrap: wrap; justify-content: flex-end;">
+                <div class="date-filter hide-on-print" style="display: flex; gap: 0.5rem; align-items: center; background: rgba(0,0,0,0.2); padding: 0.5rem 1rem; border-radius: 12px; border: 1px solid var(--surface-border);">
+                    <input type="date" id="filterStartDate" class="form-control" style="width: auto; padding: 0.4rem; background: rgba(255,255,255,0.1); border:none; border-radius:6px; color: white;">
+                    <span style="color: var(--text-muted); font-size: 0.9em;">até</span>
+                    <input type="date" id="filterEndDate" class="form-control" style="width: auto; padding: 0.4rem; background: rgba(255,255,255,0.1); border:none; border-radius:6px; color: white;">
+                    <button class="btn btn-primary" onclick="applyDateFilter()" style="padding: 0.4rem 0.8rem; border-radius:6px; font-size: 0.85rem;"><i class="fa-solid fa-filter"></i> Filtrar</button>
+                </div>
+                <button class="btn btn-outline btn-print hide-on-print" onclick="window.print()">
+                    <i class="fa-solid fa-print"></i> Imprimir
+                </button>
+                <button class="btn btn-primary hide-on-print" onclick="openModal('newItemModal')">
+                    <i class="fa-solid fa-plus"></i> Novo Item
+                </button>
+            </div>
+        </header>
+
+        <div id="inventoryView">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon" style="color: var(--info)"><i class="fa-solid fa-box"></i></div>
+                    <div class="stat-info">
+                        <h3>Total de Itens</h3>
+                        <p id="stat-total-items">0</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon" style="color: var(--success)"><i class="fa-solid fa-arrow-trend-up"></i></div>
+                    <div class="stat-info">
+                        <h3>Entradas no Período</h3>
+                        <p id="stat-entradas" style="font-size: 1.1rem; line-height: 1.4; white-space: pre-wrap; margin-top: 0.5rem;">0</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon" style="color: var(--warning)"><i class="fa-solid fa-arrow-trend-down"></i></div>
+                    <div class="stat-info">
+                        <h3>Retiradas no Período</h3>
+                        <p id="stat-retiradas" style="font-size: 1.1rem; line-height: 1.4; white-space: pre-wrap; margin-top: 0.5rem;">0</p>
+                    </div>
+                </div>
+                <div class="stat-card" style="border-left: 4px solid #8b5cf6;">
+                    <div class="stat-icon" style="color: #8b5cf6;"><i class="fa-solid fa-file-invoice-dollar"></i></div>
+                    <div class="stat-info">
+                        <h3>Custo de Entradas</h3>
+                        <p id="stat-gasto" style="font-size: 1.5rem; font-weight: bold; color: #8b5cf6; margin-top: 0.5rem;">R$ 0,00</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Produto</th>
+                            <th>Setor</th>
+                            <th>Quantidade</th>
+                            <th class="td-actions">Movimentar</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inventory-table-body">
+                        <!-- Javascript Data rendered here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div id="reportView" style="display: none;">
+            <div class="stats-grid">
+                <div class="stat-card" style="border-left: 4px solid var(--success);">
+                    <div class="stat-info">
+                        <h3>Entradas no Período</h3>
+                        <p id="rep-total-in" style="font-size: 1.3rem; font-weight: bold; color: var(--success); white-space: pre-wrap; margin-top: 0.5rem;">0</p>
+                    </div>
+                </div>
+                <div class="stat-card" style="border-left: 4px solid var(--danger);">
+                    <div class="stat-info">
+                        <h3>Retiradas no Período</h3>
+                        <p id="rep-total-out" style="font-size: 1.3rem; font-weight: bold; color: var(--danger); white-space: pre-wrap; margin-top: 0.5rem;">0</p>
+                    </div>
+                </div>
+                <div class="stat-card" style="border-left: 4px solid #8b5cf6;">
+                    <div class="stat-info">
+                        <h3>Total em R$ Entrando</h3>
+                        <p id="rep-total-gasto" style="font-size: 1.8rem; font-weight: bold; color: #8b5cf6; margin-top: 0.5rem;">R$ 0,00</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="chart-container" style="background: var(--surface); padding: 1.5rem; border-radius: 16px; margin-bottom: 2rem; border: 1px solid var(--surface-border);">
+                <canvas id="weeklyChart" style="max-height: 250px;"></canvas>
+            </div>
+            
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Data e Hora</th>
+                            <th>Produto</th>
+                            <th>Movimentação</th>
+                            <th>Quantidade (Un.)</th>
+                            <th>Custo Referente</th>
+                        </tr>
+                    </thead>
+                    <tbody id="report-table-body">
+                        <!-- Javascript Data rendered here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modals -->
+
+    <!-- Novo Item Modal -->
+    <div class="modal-overlay" id="newItemModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Cadastrar Novo Item</h3>
+                <button class="close-btn" onclick="closeModal('newItemModal')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <form id="formNewItem">
+                    <div class="form-group">
+                        <label>Nome do Produto</label>
+                        <input type="text" id="itemName" class="form-control" required placeholder="Ex: Soro Fisiológico, Arroz...">
+                    </div>
+                    <div class="form-group">
+                        <label>Setor de Armazenamento</label>
+                        <select id="itemSector" class="form-control" required onchange="toggleSectorFields()">
+                            <option value="Enfermagem">Enfermagem</option>
+                            <option value="Cozinha">Cozinha</option>
+                            <option value="Escritorio">Escritório</option>
+                            <option value="Manutencao">Manutenção</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Unidade de Medida</label>
+                        <select id="itemUnit" class="form-control">
+                            <option value="Caixas">Caixas (CX)</option>
+                            <option value="Kg">Quilogramas (KG)</option>
+                            <option value="Gramas">Gramas (G)</option>
+                            <option value="Litros">Litros (L)</option>
+                            <option value="Unidades">Unidades (UN)</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="divItemDosage">
+                        <label>Dosagem / Concentração</label>
+                        <input type="text" id="itemDosage" class="form-control" placeholder="Ex: 50mg, 500ml">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Estoque Inicial</label>
+                        <input type="number" id="itemInitial" class="form-control" min="0" value="0" required placeholder="Quantidade atual no estoque">
+                    </div>
+                    <div class="form-group">
+                        <label>Valor Unitário Estimado (R$)</label>
+                        <input type="number" id="itemInitialPrice" class="form-control" min="0" step="0.01" placeholder="Ex: 0.00">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeModal('newItemModal')">Cancelar</button>
+                <button class="btn btn-primary" onclick="submitNewItem()">Salvar Item</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Movimentacao Modal -->
+    <div class="modal-overlay" id="movimentacaoModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="movimentacaoTitle">Movimentar Item</h3>
+                <button class="close-btn" onclick="closeModal('movimentacaoModal')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <form id="formMovimentacao">
+                    <input type="hidden" id="mov-itemId">
+                    <input type="hidden" id="mov-type">
+                    <div class="form-group">
+                        <label>Quantidade da Movimentação</label>
+                        <input type="number" id="mov-quantity" class="form-control" min="1" required placeholder="Ex: 5">
+                    </div>
+                    <div class="form-group" id="divMovPrice" style="display: none;">
+                        <label>Valor Monetário (Por Unidade) R$</label>
+                        <input type="number" id="mov-price" class="form-control" min="0" step="0.01" placeholder="Ex: 15.50">
+                        <small id="mov-price-hint" style="color: var(--text-muted); display: block; margin-top: 0.25rem; font-size: 0.8em;"></small>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeModal('movimentacaoModal')">Cancelar</button>
+                <button class="btn btn-primary" id="btnConfirmMov">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
